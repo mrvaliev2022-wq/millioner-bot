@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kim bo'lmoqchi millioner?</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0a0a1a;
+    color: #e8e0ff;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  #app {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .screen { display: none; flex-direction: column; align-items: center; padding: 16px; flex: 1; }
+  .screen.active { display: flex; }
+
+  /* INTRO */
+  .logo { text-align: center; margin: 28px 0 16px; }
+  .logo-icon { font-size: 52px; display: block; margin-bottom: 8px; }
+  .logo-title { font-size: 24px; font-weight: 700; color: #f5c842; line-height: 1.2; }
+  .logo-sub { font-size: 11px; color: #7b6baa; letter-spacing: 2px; margin-top: 6px; text-transform: uppercase; }
+
+  .stats-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; width: 100%; margin: 14px 0; }
+  .stat-box { background: rgba(255,255,255,0.05); border: 0.5px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 10px; text-align: center; }
+  .stat-val { font-size: 22px; font-weight: 700; color: #f5c842; }
+  .stat-lbl { font-size: 11px; color: #7b6baa; margin-top: 2px; }
+
+  .cat-filter { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; margin: 6px 0 12px; }
+  .cat-btn { padding: 6px 12px; border-radius: 20px; border: 0.5px solid rgba(120,80,255,0.4); background: rgba(120,80,255,0.1); color: #c8b8f0; font-size: 12px; cursor: pointer; transition: all 0.2s; }
+  .cat-btn.active { background: rgba(120,80,255,0.45); border-color: rgba(120,80,255,0.9); color: #fff; font-weight: 600; }
+
+  .btn-start { width: 100%; padding: 15px; background: linear-gradient(135deg, #7850ff, #a855f7); color: white; font-size: 17px; font-weight: 600; border: none; border-radius: 12px; cursor: pointer; margin-top: 8px; transition: opacity 0.2s; }
+  .btn-start:active { opacity: 0.85; }
+  .hint-text { font-size: 12px; color: #4a3d66; text-align: center; margin-top: 10px; line-height: 1.6; }
+
+  /* GAME */
+  #game-screen { padding: 12px 14px; justify-content: flex-start; }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 8px; }
+  .q-counter { font-size: 12px; color: #9b8ec4; }
+  .prize-badge { background: rgba(245,200,66,0.15); border: 0.5px solid rgba(245,200,66,0.4); color: #f5c842; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 20px; }
+
+  .progress { width: 100%; height: 3px; background: rgba(255,255,255,0.08); border-radius: 2px; margin-bottom: 12px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #7850ff, #f5c842); border-radius: 2px; transition: width 0.5s ease; }
+
+  .lifelines { display: flex; gap: 6px; width: 100%; margin-bottom: 10px; }
+  .ll-btn { flex: 1; padding: 8px 4px; background: rgba(255,255,255,0.06); border: 0.5px solid rgba(255,255,255,0.15); border-radius: 10px; color: #c8b8f0; font-size: 11px; cursor: pointer; text-align: center; transition: all 0.15s; }
+  .ll-btn:active:not(.used) { background: rgba(120,80,255,0.3); }
+  .ll-btn.used { opacity: 0.22; cursor: not-allowed; }
+  .ll-icon { font-size: 18px; display: block; margin-bottom: 2px; }
+
+  .q-cat-label { font-size: 10px; color: #6b5c8a; letter-spacing: 1.5px; text-transform: uppercase; text-align: center; margin-bottom: 6px; width: 100%; }
+  .q-card { width: 100%; background: rgba(255,255,255,0.05); border: 0.5px solid rgba(120,80,255,0.35); border-radius: 14px; padding: 18px 16px; margin-bottom: 12px; min-height: 88px; display: flex; align-items: center; justify-content: center; }
+  .q-text { font-size: 15px; line-height: 1.65; text-align: center; color: #e8e0ff; }
+
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; width: 100%; }
+  .opt { padding: 13px 8px; background: rgba(255,255,255,0.05); border: 0.5px solid rgba(120,80,255,0.22); border-radius: 11px; color: #e8e0ff; font-size: 13px; cursor: pointer; text-align: left; line-height: 1.4; transition: background 0.15s, border-color 0.15s; }
+  .opt:active:not(.disabled) { background: rgba(120,80,255,0.25); }
+  .opt-lbl { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; background: rgba(120,80,255,0.3); border-radius: 50%; font-size: 10px; font-weight: 600; margin-right: 5px; color: #c8b8f0; flex-shrink: 0; vertical-align: middle; }
+  .opt.selected { background: rgba(245,200,66,0.15); border-color: rgba(245,200,66,0.5); }
+  .opt.correct { background: rgba(34,197,94,0.2) !important; border-color: rgba(34,197,94,0.7) !important; color: #86efac !important; }
+  .opt.wrong { background: rgba(239,68,68,0.2) !important; border-color: rgba(239,68,68,0.6) !important; color: #fca5a5 !important; }
+  .opt.disabled { cursor: not-allowed; }
+  .opt.hidden-opt { opacity: 0.12; pointer-events: none; }
+
+  .aud-chart { width: 100%; background: rgba(255,255,255,0.04); border-radius: 10px; padding: 10px 12px; margin-top: 8px; display: none; }
+  .aud-chart.show { display: block; }
+  .aud-title { font-size: 11px; color: #9b8ec4; margin-bottom: 7px; }
+  .aud-row { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; font-size: 11px; }
+  .aud-lbl { width: 14px; color: #9b8ec4; font-weight: 600; }
+  .aud-track { flex: 1; height: 14px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+  .aud-fill { height: 100%; background: linear-gradient(90deg, #7850ff, #a855f7); border-radius: 3px; width: 0%; transition: width 0.9s ease; }
+  .aud-pct { width: 30px; color: #c8b8f0; text-align: right; font-weight: 600; }
+
+  .phone-hint { width: 100%; background: rgba(255,255,255,0.04); border: 0.5px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 10px 14px; margin-top: 8px; font-size: 12px; color: #c8b8f0; display: none; line-height: 1.6; }
+  .phone-hint.show { display: block; }
+  .phone-hint strong { color: #f5c842; }
+
+  .feedback { text-align: center; font-size: 13px; color: #9b8ec4; min-height: 26px; width: 100%; margin-top: 6px; padding: 4px; }
+
+  .walk-btn { width: 100%; padding: 10px; background: transparent; border: 0.5px solid rgba(245,200,66,0.3); color: rgba(245,200,66,0.65); font-size: 12px; border-radius: 10px; cursor: pointer; margin-top: 8px; transition: background 0.15s; }
+  .walk-btn:active { background: rgba(245,200,66,0.08); }
+
+  /* RESULT */
+  #result-screen { justify-content: center; text-align: center; padding: 24px 16px; }
+  .res-icon { font-size: 60px; margin-bottom: 14px; }
+  .res-title { font-size: 28px; font-weight: 700; color: #f5c842; margin-bottom: 6px; }
+  .res-sub { font-size: 14px; color: #9b8ec4; margin-bottom: 6px; }
+  .res-prize { font-size: 38px; font-weight: 700; color: #f5c842; margin: 16px 0 6px; }
+  .res-score { font-size: 13px; color: #6b5c8a; margin-bottom: 24px; }
+  .res-cat { font-size: 12px; color: #7b6baa; margin-bottom: 20px; }
+  .btn-row { display: flex; gap: 8px; width: 100%; }
+  .btn-sec { flex: 1; padding: 13px; background: rgba(120,80,255,0.2); border: 0.5px solid rgba(120,80,255,0.4); color: #c8b8f0; font-size: 14px; border-radius: 11px; cursor: pointer; }
+  .btn-gold { flex: 1; padding: 13px; background: rgba(245,200,66,0.15); border: 0.5px solid rgba(245,200,66,0.4); color: #f5c842; font-size: 14px; border-radius: 11px; cursor: pointer; }
+  .share-ok { font-size: 12px; color: #86efac; text-align: center; margin-top: 8px; min-height: 18px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- INTRO SCREEN -->
+  <div id="intro-screen" class="screen active">
+    <div class="logo">
+      <span class="logo-icon">🏆</span>
+      <div class="logo-title">Kim bo'lmoqchi<br>millioner?</div>
+      <div class="logo-sub">O'zbek versiyasi · 50 ta savol</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-val">50</div>
+        <div class="stat-lbl">Savol</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">3</div>
+        <div class="stat-lbl">Yordam</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="best-display">0</div>
+        <div class="stat-lbl">Rekord</div>
+      </div>
+    </div>
+
+    <div style="font-size:12px;color:#7b6baa;width:100%;margin-bottom:6px;">Kategoriya:</div>
+    <div class="cat-filter" id="cat-filter"></div>
+
+    <button class="btn-start" onclick="startGame()">🎮 O'yinni boshlash</button>
+    <div class="hint-text">Har o'yinda 15 ta savol tasodifiy tanlanadi<br>3 ta yordam: 50:50 · Tomoshabin · Do'stga zang</div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="game-screen" class="screen">
+    <div class="top-bar">
+      <span class="q-counter" id="q-counter">Savol 1/15</span>
+      <span class="prize-badge" id="prize-badge">0 so'm</span>
+    </div>
+    <div class="progress">
+      <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+    </div>
+    <div class="lifelines">
+      <button class="ll-btn" id="ll-50" onclick="use5050()">
+        <span class="ll-icon">✂️</span>50:50
+      </button>
+      <button class="ll-btn" id="ll-aud" onclick="useAudience()">
+        <span class="ll-icon">👥</span>Tomoshabin
+      </button>
+      <button class="ll-btn" id="ll-phn" onclick="usePhone()">
+        <span class="ll-icon">📞</span>Do'stga
+      </button>
+    </div>
+    <div class="q-cat-label" id="q-cat-label">KATEGORIYA</div>
+    <div class="q-card">
+      <div class="q-text" id="q-text">Yuklanmoqda...</div>
+    </div>
+    <div class="opts" id="opts-grid"></div>
+    <div class="aud-chart" id="aud-chart">
+      <div class="aud-title">👥 Tomoshabin javobi:</div>
+      <div class="aud-row"><span class="aud-lbl">A</span><div class="aud-track"><div class="aud-fill" id="ab-a"></div></div><span class="aud-pct" id="ap-a">0%</span></div>
+      <div class="aud-row"><span class="aud-lbl">B</span><div class="aud-track"><div class="aud-fill" id="ab-b"></div></div><span class="aud-pct" id="ap-b">0%</span></div>
+      <div class="aud-row"><span class="aud-lbl">C</span><div class="aud-track"><div class="aud-fill" id="ab-c"></div></div><span class="aud-pct" id="ap-c">0%</span></div>
+      <div class="aud-row"><span class="aud-lbl">D</span><div class="aud-track"><div class="aud-fill" id="ab-d"></div></div><span class="aud-pct" id="ap-d">0%</span></div>
+    </div>
+    <div class="phone-hint" id="phone-hint"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="walk-btn" id="walk-btn" onclick="walkAway()">💰 Pulni olib ketish</button>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="result-screen" class="screen">
+    <div class="res-icon" id="res-icon">🏆</div>
+    <div class="res-title" id="res-title">Tabriklaymiz!</div>
+    <div class="res-sub" id="res-sub">Ajoyib natija!</div>
+    <div class="res-prize" id="res-prize">1,000,000 so'm</div>
+    <div class="res-score" id="res-score">15/15 savol to'g'ri</div>
+    <div class="res-cat" id="res-cat"></div>
+    <div class="btn-row">
+      <button class="btn-sec" onclick="goHome()">🏠 Bosh sahifa</button>
+      <button class="btn-gold" onclick="shareResult()">📤 Ulashish</button>
+    </div>
+    <div class="share-ok" id="share-ok"></div>
+  </div>
+
+</div>
+
+<script>
+// Telegram WebApp init
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  tg.setHeaderColor('#0a0a1a');
+  tg.setBackgroundColor('#0a0a1a');
+}
+
+// ── QUESTIONS ──────────────────────────────────────────────
+const ALL_Q = [
+  // TARIX
+  {cat:"Tarix",q:"O'zbekiston qaysi yili mustaqillikka erishdi?",o:["1989","1990","1991","1992"],a:2},
+  {cat:"Tarix",q:"Amir Temur qaysi yili tug'ilgan?",o:["1320","1336","1350","1370"],a:1},
+  {cat:"Tarix",q:"Amir Temur qaysi yili vafot etgan?",o:["1398","1400","1405","1410"],a:2},
+  {cat:"Tarix",q:"Ulug'bek rasadxonasi qaysi shaharda qurilgan?",o:["Toshkent","Buxoro","Samarqand","Xiva"],a:2},
+  {cat:"Tarix",q:"O'zbekistonning birinchi prezidenti kim bo'lgan?",o:["Sh.Mirziyoyev","I.Karimov","Y.Abdullayev","R.Nishonov"],a:1},
+  {cat:"Tarix",q:"Al-Xorazmiy qaysi soha olimi?",o:["Tibbiyot","Astronomiya","Matematika","Falsafa"],a:2},
+  {cat:"Tarix",q:"Ibn Sino (Avitsenna) qaysi yili tug'ilgan?",o:["960","970","980","990"],a:2},
+  {cat:"Tarix",q:"Temuriylar saltanatining poytaxti qaysi shahar edi?",o:["Buxoro","Toshkent","Samarqand","Xiva"],a:2},
+  {cat:"Tarix",q:"Xiva xonligi qachon Rossiyaga bo'ysundirilgan?",o:["1870","1873","1876","1880"],a:1},
+  {cat:"Tarix",q:"Buyuk Ipak yo'li qaysi asrlarda eng faol bo'lgan?",o:["I–III asr","V–VII asr","VII–XV asr","XVI–XVIII asr"],a:2},
+  // GEOGRAFIYA
+  {cat:"Geografiya",q:"O'zbekistonning poytaxti qaysi shahar?",o:["Samarqand","Toshkent","Buxoro","Namangan"],a:1},
+  {cat:"Geografiya",q:"O'zbekiston nechta qo'shni davlatga ega?",o:["3","4","5","6"],a:2},
+  {cat:"Geografiya",q:"Orol dengizi qaysi hududda joylashgan?",o:["Surxondaryo","Qashqadaryo","Qoraqalpog'iston","Navoiy"],a:2},
+  {cat:"Geografiya",q:"Amudaryo qaysi dengizga quyiladi?",o:["Kaspiy","Qora","Orol","Hind"],a:2},
+  {cat:"Geografiya",q:"O'zbekistonda nechta viloyat bor?",o:["11","12","13","14"],a:3},
+  {cat:"Geografiya",q:"Dunyo bo'yicha eng katta cho'l qaysi?",o:["Gobi","Sahara","Arabiston","Taklamakan"],a:1},
+  {cat:"Geografiya",q:"Osiyo va Evropani ajratib turuvchi tog' tizmasi?",o:["Kavkaz","Ural","Alp","Karpat"],a:1},
+  {cat:"Geografiya",q:"Dunyo okeanlari nechta?",o:["3","4","5","6"],a:2},
+  {cat:"Geografiya",q:"Qaysi daryo O'zbekiston hududi orqali o'tadi?",o:["Volga","Sirdарyo","Nil","Dnepr"],a:1},
+  {cat:"Geografiya",q:"Dunyo bo'yicha eng chuqur ko'l qaysi?",o:["Kaspiy","Viktoriya","Baykal","Tanganika"],a:2},
+  // FAN
+  {cat:"Fan",q:"Suvning kimyoviy formulasi qaysi?",o:["CO2","H2O","O2","NaCl"],a:1},
+  {cat:"Fan",q:"Yorug'lik tezligi taxminan qancha?",o:["100,000 km/s","200,000 km/s","300,000 km/s","400,000 km/s"],a:2},
+  {cat:"Fan",q:"Quyosh sistemasida nechta sayyora bor?",o:["7","8","9","10"],a:1},
+  {cat:"Fan",q:"Insonda nechta suyak bor (katta yoshda)?",o:["196","206","216","226"],a:1},
+  {cat:"Fan",q:"Qon guruhlari nechta?",o:["2","3","4","5"],a:2},
+  {cat:"Fan",q:"Eng yengil kimyoviy element qaysi?",o:["Geliy","Vodorod","Litiy","Azot"],a:1},
+  {cat:"Fan",q:"1 litr suvning massasi qancha?",o:["0.5 kg","0.75 kg","1 kg","1.5 kg"],a:2},
+  {cat:"Fan",q:"Inson miyasida taxminan nechta neyron bor?",o:["100 million","1 milliard","86 milliard","1 trillion"],a:2},
+  {cat:"Fan",q:"Quyoshdan eng yaqin sayyora qaysi?",o:["Venera","Yer","Mars","Merkuriy"],a:3},
+  {cat:"Fan",q:"Insonning normal tana harorati qancha?",o:["35°C","36.6°C","38°C","40°C"],a:1},
+  // MADANIYAT
+  {cat:"Madaniyat",q:"'Alpomish' dostonining bosh qahramoni kim?",o:["Golib","Alpomish","Barchinoy","Ultontoz"],a:1},
+  {cat:"Madaniyat",q:"Navruz qaysi kuni nishonlanadi?",o:["20-mart","21-mart","22-mart","23-mart"],a:1},
+  {cat:"Madaniyat",q:"'Farhod va Shirin' asarini kim yozgan?",o:["Navoiy","Bobur","Fuzuliy","Jomiy"],a:0},
+  {cat:"Madaniyat",q:"Alisher Navoiy qaysi tilda asarlar yozgan?",o:["Arab tili","Fors tili","Eski o'zbek tili","Rus tili"],a:2},
+  {cat:"Madaniyat",q:"'Romeo va Juletta' asarini kim yozgan?",o:["Dante","Shekspir","Pushkin","Gyote"],a:1},
+  {cat:"Madaniyat",q:"Mona Liza rasmi muallifi kim?",o:["Mikelanjelo","Rafael","Leonardo da Vinchi","Pikasso"],a:2},
+  {cat:"Madaniyat",q:"Nobel mukofoti qaysi yili ta'sis etilgan?",o:["1895","1901","1910","1920"],a:1},
+  {cat:"Madaniyat",q:"Olimpiya o'yinlari qancha yilda bir marta o'tkaziladi?",o:["2","3","4","5"],a:2},
+  {cat:"Madaniyat",q:"Qaysi shahar 'Sharqning Venetsiyasi' deb ataladi?",o:["Buxoro","Xiva","Samarqand","Toshkent"],a:1},
+  {cat:"Madaniyat",q:"O'zbek milliy o'yini — ko'pkari nimani anglatadi?",o:["Ot poygasi","Echki uchun kurash","Kurash","Ulоq"],a:3},
+  // TEXNOLOGIYA
+  {cat:"Texnologiya",q:"WWW — World Wide Web ni kim ixtiro qilgan?",o:["Bill Geyts","Tim Berners-Li","Stiv Jobs","Mark Zukerberg"],a:1},
+  {cat:"Texnologiya",q:"CPU nima?",o:["Kamera","Markaziy protsessor","Xotira","Tarmoq kartasi"],a:1},
+  {cat:"Texnologiya",q:"Android operatsion tizimini kim yaratgan?",o:["Apple","Microsoft","Google","Samsung"],a:2},
+  {cat:"Texnologiya",q:"1 Gigabayt necha Megabayt?",o:["100","512","1024","2048"],a:2},
+  {cat:"Texnologiya",q:"Telegram ilovasini kim yaratgan?",o:["Zuckerberg","Pavel Durov","Jack Dorsey","Elon Musk"],a:1},
+  {cat:"Texnologiya",q:"Python nima?",o:["Ilon turi","Dasturlash tili","Operatsion tizim","Brauzer"],a:1},
+  {cat:"Texnologiya",q:"Birinchi iPhone qaysi yili chiqdi?",o:["2005","2006","2007","2008"],a:2},
+  {cat:"Texnologiya",q:"RAM nima uchun ishlatiladi?",o:["Fayllarni saqlash","Vaqtinchalik xotira","Tarmoqqa ulanish","Grafika"],a:1},
+  {cat:"Texnologiya",q:"Wi-Fi to'liq nomi nima?",o:["Wireless Fidelity","Wide Frequency","Wire Free","Wireless Firefox"],a:0},
+  {cat:"Texnologiya",q:"Eng ko'p ishlatiladigan dasturlash tili (2024)?",o:["Java","C++","Python","JavaScript"],a:3}
+];
+
+const CATS = ["Barchasi","Tarix","Geografiya","Fan","Madaniyat","Texnologiya"];
+const PRIZES = ["100","200","300","500","1,000","2,000","4,000","8,000","16,000","32,000","64,000","125,000","250,000","500,000","1,000,000"];
+const MILESTONES = [4, 9, 14];
+const DIFF_LABELS = ["OSON","OSON","OSON","OSON","OSON","O'RTA","O'RTA","O'RTA","O'RTA","O'RTA","QIYIN","QIYIN","QIYIN","JUDA QIYIN","EKSPERT"];
+
+let selCat = "Barchasi";
+let gameQ = [];
+let state = {};
+let bestScore = parseInt(localStorage.getItem('millioner_best') || '0');
+
+// ── INIT ──────────────────────────────────────────────────
+function init() {
+  document.getElementById('best-display').textContent = bestScore;
+  buildCatFilter();
+}
+
+function buildCatFilter() {
+  const el = document.getElementById('cat-filter');
+  el.innerHTML = CATS.map(c =>
+    `<button class="cat-btn${c === selCat ? ' active' : ''}" onclick="selectCat('${c}')">${c}</button>`
+  ).join('');
+}
+
+function selectCat(cat) {
+  selCat = cat;
+  buildCatFilter();
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ── GAME START ─────────────────────────────────────────────
+function startGame() {
+  let pool = selCat === "Barchasi" ? ALL_Q : ALL_Q.filter(q => q.cat === selCat);
+  if (pool.length < 15) pool = ALL_Q;
+  gameQ = shuffle(pool).slice(0, 15);
+  state = {
+    q: 0,
+    safeLevel: 0,
+    ll: { f50: false, aud: false, phn: false },
+    answered: false,
+    correctCount: 0
+  };
+  showScreen('game-screen');
+  renderQuestion();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ── RENDER QUESTION ────────────────────────────────────────
+function renderQuestion() {
+  const qi = state.q;
+  const qd = gameQ[qi];
+  state.answered = false;
+
+  document.getElementById('q-counter').textContent = `Savol ${qi + 1}/15`;
+  document.getElementById('prize-badge').textContent = qi === 0 ? "0 so'm" : PRIZES[qi - 1] + " so'm";
+  document.getElementById('prog-fill').style.width = ((qi / 15) * 100) + '%';
+  document.getElementById('q-cat-label').textContent = qd.cat.toUpperCase() + ' · ' + DIFF_LABELS[qi];
+  document.getElementById('q-text').textContent = qd.q;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('aud-chart').classList.remove('show');
+  document.getElementById('phone-hint').classList.remove('show');
+
+  // lifeline buttons
+  document.getElementById('ll-50').className = 'll-btn' + (state.ll.f50 ? ' used' : '');
+  document.getElementById('ll-aud').className = 'll-btn' + (state.ll.aud ? ' used' : '');
+  document.getElementById('ll-phn').className = 'll-btn' + (state.ll.phn ? ' used' : '');
+
+  // walk-away
+  document.getElementById('walk-btn').style.display = qi === 0 ? 'none' : 'block';
+
+  // options
+  const labels = ['A', 'B', 'C', 'D'];
+  const grid = document.getElementById('opts-grid');
+  grid.innerHTML = '';
+  qd.o.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.id = 'opt-' + i;
+    btn.innerHTML = `<span class="opt-lbl">${labels[i]}</span>${opt}`;
+    btn.addEventListener('click', () => selectAnswer(i));
+    grid.appendChild(btn);
+  });
+}
+
+// ── ANSWER SELECTION ───────────────────────────────────────
+function selectAnswer(idx) {
+  if (state.answered) return;
+  state.answered = true;
+
+  const correct = gameQ[state.q].a;
+  const labels = ['A', 'B', 'C', 'D'];
+
+  // disable all
+  document.querySelectorAll('.opt').forEach(b => {
+    b.classList.add('disabled');
+    b.removeEventListener('click', () => {});
+  });
+
+  document.getElementById('opt-' + idx).classList.add('selected');
+
+  setTimeout(() => {
+    const correctBtn = document.getElementById('opt-' + correct);
+    correctBtn.classList.add('correct');
+
+    if (idx === correct) {
+      state.correctCount++;
+      if (MILESTONES.includes(state.q)) state.safeLevel = state.q;
+      document.getElementById('feedback').textContent = '✅ To\'g\'ri javob! Ajoyib!';
+
+      setTimeout(() => {
+        state.q++;
+        if (state.q >= 15) {
+          endGame(true);
+        } else {
+          renderQuestion();
+        }
+      }, 1200);
+    } else {
+      const wrongBtn = document.getElementById('opt-' + idx);
+      wrongBtn.classList.remove('selected');
+      wrongBtn.classList.add('wrong');
+      document.getElementById('feedback').textContent = `❌ Noto'g'ri! To'g'ri javob: ${labels[correct]}`;
+
+      setTimeout(() => endGame(false), 1500);
+    }
+  }, 800);
+}
+
+// ── LIFELINES ──────────────────────────────────────────────
+function use5050() {
+  if (state.ll.f50 || state.answered) return;
+  state.ll.f50 = true;
+  document.getElementById('ll-50').classList.add('used');
+
+  const correct = gameQ[state.q].a;
+  const toHide = [];
+  while (toHide.length < 2) {
+    const r = Math.floor(Math.random() * 4);
+    if (r !== correct && !toHide.includes(r)) toHide.push(r);
+  }
+  toHide.forEach(i => document.getElementById('opt-' + i).classList.add('hidden-opt'));
+  document.getElementById('feedback').textContent = '✂️ 2 ta noto\'g\'ri javob olib tashlandi';
+}
+
+function useAudience() {
+  if (state.ll.aud || state.answered) return;
+  state.ll.aud = true;
+  document.getElementById('ll-aud').classList.add('used');
+
+  const correct = gameQ[state.q].a;
+  const pcts = [0, 0, 0, 0];
+  const cp = 40 + Math.floor(Math.random() * 35);
+  pcts[correct] = cp;
+  let rem = 100 - cp;
+  const others = [0, 1, 2, 3].filter(i => i !== correct);
+  others.forEach((i, idx) => {
+    if (idx === others.length - 1) {
+      pcts[i] = rem;
+    } else {
+      const v = Math.floor(Math.random() * (rem - (others.length - idx - 1)));
+      pcts[i] = v;
+      rem -= v;
+    }
+  });
+
+  const ids = ['a', 'b', 'c', 'd'];
+  ids.forEach((id, i) => {
+    setTimeout(() => {
+      document.getElementById('ab-' + id).style.width = pcts[i] + '%';
+      document.getElementById('ap-' + id).textContent = pcts[i] + '%';
+    }, i * 130);
+  });
+
+  document.getElementById('aud-chart').classList.add('show');
+  document.getElementById('feedback').textContent = '👥 Tomoshabin ovoz berdi!';
+}
+
+function usePhone() {
+  if (state.ll.phn || state.answered) return;
+  state.ll.phn = true;
+  document.getElementById('ll-phn').classList.add('used');
+
+  const correct = gameQ[state.q].a;
+  const L = ['A', 'B', 'C', 'D'];
+  const msgs = [
+    `"Ishonchim komil — javob <strong>${L[correct]}</strong>! 100% aniqliman!"`,
+    `"Menimcha <strong>${L[correct]}</strong> bo'lsa kerak, lekin aniq emas..."`,
+    `"Ha-ha, bu oson! <strong>${L[correct]}</strong>! Shubhasiz yo'q!"`
+  ];
+  const ph = document.getElementById('phone-hint');
+  ph.innerHTML = '📞 Do\'stingiz: ' + msgs[Math.floor(Math.random() * msgs.length)];
+  ph.classList.add('show');
+  document.getElementById('feedback').textContent = '📞 Do\'stingizdan maslahat keldi!';
+}
+
+// ── WALK AWAY ──────────────────────────────────────────────
+function walkAway() {
+  if (state.answered) return;
+  const prize = state.q > 0 ? PRIZES[state.q - 1] + " so'm" : "0 so'm";
+  showResultScreen('🚶', "Pulni oldingiz!", "O'yin davom ettirishdan voz kechdingiz", prize, `${state.q} ta savolga javob berildi`);
+}
+
+// ── END GAME ───────────────────────────────────────────────
+function endGame(won) {
+  if (won) {
+    showResultScreen('🏆', 'Tabriklaymiz!', 'Barcha 15 ta savolga to\'g\'ri javob!', PRIZES[14] + " so'm", '15/15 savol to\'g\'ri ✅');
+  } else {
+    const safePrize = state.safeLevel > 0 ? PRIZES[state.safeLevel] + " so'm" : "0 so'm";
+    showResultScreen('💔', "O'yin tugadi!", `${state.q + 1}-savolda xato qildingiz`, safePrize, `${state.correctCount} ta to'g'ri javob`);
+  }
+}
+
+function showResultScreen(icon, title, sub, prize, score) {
+  if (state.correctCount > bestScore) {
+    bestScore = state.correctCount;
+    localStorage.setItem('millioner_best', bestScore);
+    document.getElementById('best-display').textContent = bestScore;
+  }
+
+  document.getElementById('res-icon').textContent = icon;
+  document.getElementById('res-title').textContent = title;
+  document.getElementById('res-sub').textContent = sub;
+  document.getElementById('res-prize').textContent = prize;
+  document.getElementById('res-score').textContent = score;
+  document.getElementById('res-cat').textContent = selCat !== 'Barchasi' ? `Kategoriya: ${selCat}` : '';
+  document.getElementById('share-ok').textContent = '';
+  showScreen('result-screen');
+}
+
+function goHome() {
+  buildCatFilter();
+  showScreen('intro-screen');
+}
+
+function shareResult() {
+  const prize = document.getElementById('res-prize').textContent;
+  const score = document.getElementById('res-score').textContent;
+  const text = `🏆 Kim bo'lmoqchi millioner?\n💰 ${prize} yutdim!\n📊 ${score}\n\n🎮 O'ynab ko'ring!`;
+
+  if (tg) {
+    tg.switchInlineQuery(text, ['users', 'groups', 'channels']);
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => {
+      document.getElementById('share-ok').textContent = '✅ Matn nusxalandi!';
+    });
+  }
+}
+
+init();
+</script>
+</body>
+</html>

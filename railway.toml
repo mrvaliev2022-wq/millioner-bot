@@ -1,0 +1,10 @@
+[build]
+builder = "NIXPACKS"
+
+[[services]]
+name = "miniapp"
+startCommand = "python -m http.server $PORT --directory ."
+
+[[services]]
+name = "bot"
+startCommand = "python bot.py"
